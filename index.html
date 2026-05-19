@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Present Simple Game</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap');
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #1a1a1a;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            background-image: url('https://i.postimg.cc/pV14VhtS/clean-image-2026-05-19T143634-290.png');
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .score-badge {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 30px;
+            border-radius: 50px;
+            border: 4px solid #4ade80;
+            font-size: 28px;
+            font-weight: 800;
+            color: #166534;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 30;
+            white-space: nowrap;
+        }
+
+        .game-object {
+            position: absolute;
+            top: 10%;
+            width: 150px;
+            height: 150px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        @media (min-width: 768px) {
+            .game-object {
+                width: 220px;
+                height: 220px;
+            }
+        }
+
+        .game-object img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.4));
+        }
+
+        @keyframes pulse-glow {
+            0% { filter: drop-shadow(0 0 15px #4ade80); transform: scale(1); }
+            50% { filter: drop-shadow(0 0 40px #facc15); transform: scale(1.08) rotate(2deg); }
+            100% { filter: drop-shadow(0 0 15px #4ade80); transform: scale(1); }
+        }
+
+        .glow-pulse {
+            animation: pulse-glow 2s infinite ease-in-out;
+        }
+
+        #quiz-modal {
+            background: linear-gradient(145deg, #ffffff, #fdfbf7);
+            border: 8px solid #f59e0b;
+            border-radius: 40px;
+            box-shadow: 15px 15px 40px rgba(0,0,0,0.4), 
+                        inset 0 0 20px rgba(245, 158, 11, 0.2);
+            max-width: 800px;
+            width: 90%;
+        }
+
+        .option-btn {
+            background: linear-gradient(145deg, #fbbf24, #f59e0b);
+            color: white;
+            font-weight: 800;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            border-radius: 25px;
+            border: 4px solid #d97706;
+            box-shadow: 0 8px 15px rgba(245, 158, 11, 0.4);
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 20px rgba(245, 158, 11, 0.6);
+        }
+
+        .option-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-15px); }
+            50% { transform: translateX(15px); }
+            75% { transform: translateX(-15px); }
+        }
+
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        .text-pop {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.05); }
+        }
+
+        .bounce {
+            animation: bounce 0.5s ease-in-out;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translate(0, 0) rotate(0deg) scale(0.5); opacity: 1; filter: drop-shadow(0 0 5px rgba(255,255,255,0.8)); }
+            100% { transform: translate(var(--drift), -80vh) rotate(360deg) scale(1.5); opacity: 0; filter: drop-shadow(0 0 15px rgba(255,255,255,0)); }
+        }
+
+        .magic-particle {
+            position: fixed;
+            pointer-events: none;
+            /* Важно: 40, чтобы быть за табло, у которого 50 (Tailwind z-50) */
+            z-index: 40; 
+            font-size: 2.5rem;
+            animation: floatUp 2s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="main-scene">
+        <div class="score-badge" id="score-display">0 / 12</div>
+        
+        <div id="rabbit-container" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-32 h-32 flex items-center justify-center">
+            <!-- Кролик удален, контейнер оставлен для анимации полета овощей -->
+        </div>
+
+        <div id="objects-layer" class="relative w-full h-full pointer-events-none"></div>
+
+        <!-- Оверлей с Табло (z-50 делает его поверх частиц) -->
+        <div id="quiz-overlay" class="absolute inset-0 bg-black/60 hidden items-center justify-center z-50">
+            <div id="quiz-modal" class="p-8 md:p-12 text-center flex flex-col items-center mx-4">
+                <h2 id="sentence-text" class="text-3xl md:text-5xl font-extrabold mb-10 text-gray-800 tracking-wide leading-relaxed"></h2>
+                
+                <div id="buttons-container" class="flex gap-8 w-full justify-center">
+                    <button class="option-btn text-4xl px-12 py-5" onclick="checkAnswer('s')">s</button>
+                    <button class="option-btn text-4xl px-12 py-5" onclick="checkAnswer('es')">es</button>
+                </div>
+                
+                <div id="timer-container" class="w-full mt-10 hidden">
+                    <div class="h-5 w-full bg-gray-200 rounded-full overflow-hidden border-2 border-gray-300">
+                        <div id="timer-bar" class="h-full bg-green-500 w-full rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="victory-screen" class="absolute inset-0 bg-black/70 backdrop-blur-sm hidden flex-col items-center justify-center z-50">
+            <h1 class="text-6xl md:text-8xl text-white font-extrabold mb-6" style="text-shadow: 0 0 20px #4ade80, 0 0 40px #22c55e;">You Won!</h1>
+            <p class="text-3xl md:text-4xl text-white font-bold" style="text-shadow: 0 4px 8px rgba(0,0,0,0.8);">All vegetables are collected!</p>
+            <button onclick="location.reload()" class="mt-12 bg-green-500 hover:bg-green-600 text-white text-3xl font-bold py-5 px-12 rounded-full border-4 border-white shadow-[0_0_20px_rgba(34,197,94,0.6)] transition-transform hover:scale-110">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = {
+            objectImages: [
+                "https://i.postimg.cc/5NYGX44x/Gemini-Generated-Image-z5ynpuz5ynpuz5yn.png",
+                "https://i.postimg.cc/m2zqPLbd/Gemini-Generated-Image-w41bejw41bejw41b.png",
+                "https://i.postimg.cc/02M3zkkR/Gemini-Generated-Image-upyrjwupyrjwupyr.png",
+                "https://i.postimg.cc/3J46k8KV/Gemini-Generated-Image-rgm5wlrgm5wlrgm5.png",
+                "https://i.postimg.cc/WbFKdN2W/Gemini-Generated-Image-randfzrandfzrand.png",
+                "https://i.postimg.cc/HscKrYYY/Gemini-Generated-Image-gn9y78gn9y78gn9y.png",
+                "https://i.postimg.cc/sDQ8MjVw/Gemini-Generated-Image-dce3pmdce3pmdce3.png",
+                "https://i.postimg.cc/PrpcCXtV/Gemini-Generated-Image-70xmri70xmri70xm.png",
+                "https://i.postimg.cc/15nT8m9b/Gemini-Generated-Image-5sh9wm5sh9wm5sh9.png"
+            ],
+            targetScore: 12
+        };
+
+        const gameData = [
+            { base: "He (go) to school every day.", ans: "es", full: "He goes to school every day." },
+            { base: "She (visit) her grandparents on Sunday.", ans: "s", full: "She visits her grandparents on Sunday." },
+            { base: "He (live) in a flat.", ans: "s", full: "He lives in a flat." },
+            { base: "He (play) basketball.", ans: "s", full: "He plays basketball." },
+            { base: "She (do) drama on Friday.", ans: "es", full: "She does drama on Friday." },
+            { base: "He (do) karate on Tuesday.", ans: "es", full: "He does karate on Tuesday." },
+            { base: "She (do) gymnastics every Saturday.", ans: "es", full: "She does gymnastics every Saturday." },
+            { base: "It (like) ice cream.", ans: "s", full: "It likes ice cream." },
+            { base: "She (cook) dinner every day.", ans: "s", full: "She cooks dinner every day." },
+            { base: "He (read) books.", ans: "s", full: "He reads books." },
+            { base: "It (play) football.", ans: "s", full: "It plays football." },
+            { base: "She (watch) cartoons on Wednesday.", ans: "es", full: "She watches cartoons on Wednesday." }
+        ];
+
+        // Перемешиваем массив с предложениями (алгоритм Фишера-Йетса)
+        for (let i = gameData.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [gameData[i], gameData[j]] = [gameData[j], gameData[i]];
+        }
+
+        let currentRound = 0;
+        let currentObj = null;
+
+        const objectsLayer = document.getElementById('objects-layer');
+        const scoreDisplay = document.getElementById('score-display');
+        const overlay = document.getElementById('quiz-overlay');
+        const sentenceEl = document.getElementById('sentence-text');
+        const rabbitContainer = document.getElementById('rabbit-container');
+
+        function playSound(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1046.50, ctx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                } else {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                }
+                
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch(e) {}
+        }
+
+        function triggerConfettiEffect() {
+            const end = Date.now() + 7000; // Эффект длится 7 секунд
+            const emojis = ['🥕']; // Оставляем только морковки
+            let lastFrameTime = Date.now();
+            
+            (function frame() {
+                if (Date.now() > end) return;
+                
+                if (Date.now() - lastFrameTime > 50) {
+                    for (let i = 0; i < 3; i++) {
+                        const particle = document.createElement('div');
+                        particle.className = 'magic-particle';
+                        particle.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                        
+                        particle.style.left = (Math.random() * 100) + 'vw';
+                        particle.style.top = '100vh';
+                        
+                        const drift = (Math.random() - 0.5) * 400; 
+                        particle.style.setProperty('--drift', drift + 'px');
+                        
+                        const duration = 1.5 + Math.random() * 1.5;
+                        particle.style.animation = `floatUp ${duration}s ease-out forwards`;
+                        
+                        document.body.appendChild(particle);
+                        setTimeout(() => particle.remove(), duration * 1000);
+                    }
+                    lastFrameTime = Date.now();
+                }
+                requestAnimationFrame(frame);
+            }());
+        }
+
+        function updateScore() {
+            scoreDisplay.innerText = `${currentRound} / ${CONFIG.targetScore}`;
+        }
+
+        function spawnObject() {
+            currentObj = document.createElement('div');
+            currentObj.className = 'game-object pointer-events-auto';
+            const imgUrl = CONFIG.objectImages[currentRound % CONFIG.objectImages.length];
+            currentObj.innerHTML = `<img src="${imgUrl}" alt="vegetable">`;
+            
+            objectsLayer.appendChild(currentObj);
+            currentObj.style.left = '-300px';
+            
+            // Заставляем браузер применить начальную позицию (reflow)
+            void currentObj.offsetWidth;
+            
+            // Начинаем анимацию
+            currentObj.style.transition = 'left 2s ease-in-out';
+            const targetLeft = window.innerWidth > 768 ? window.innerWidth - 250 : window.innerWidth - 180;
+            currentObj.style.left = `${targetLeft}px`;
+            
+            // Функция активации объекта
+            const activateObject = () => {
+                if (currentObj.dataset.active === "true") return; // Защита от двойного срабатывания
+                currentObj.dataset.active = "true";
+                currentObj.classList.add('glow-pulse');
+                currentObj.style.cursor = 'pointer';
+                
+                currentObj.onclick = () => {
+                    if (!currentObj.dataset.clicked) {
+                        currentObj.dataset.clicked = "true";
+                        openBoard();
+                    }
+                };
+            };
+            
+            // Активируем после завершения CSS-перехода, либо принудительно через 2.1 секунды (фоллбек)
+            currentObj.addEventListener('transitionend', activateObject);
+            setTimeout(activateObject, 2100);
+        }
+
+        function openBoard() {
+            sentenceEl.classList.remove('text-green-600', 'text-pop');
+            sentenceEl.classList.add('text-gray-800');
+            
+            const formattedBase = gameData[currentRound].base.replace(/\((.*?)\)/, '<span class="text-orange-500">($1)</span>');
+            sentenceEl.innerHTML = formattedBase;
+            
+            document.getElementById('buttons-container').style.display = 'flex';
+            document.getElementById('timer-container').style.display = 'none';
+            
+            // Показываем оверлей
+            overlay.classList.remove('hidden');
+            overlay.style.display = 'flex';
+        }
+
+        function checkAnswer(ans) {
+            const isCorrect = ans === gameData[currentRound].ans;
+            
+            if (isCorrect) {
+                playSound('correct');
+                
+                sentenceEl.classList.remove('text-gray-800');
+                sentenceEl.classList.add('text-green-600', 'text-pop');
+                sentenceEl.innerHTML = gameData[currentRound].full;
+                
+                document.getElementById('buttons-container').style.display = 'none';
+                const timerContainer = document.getElementById('timer-container');
+                timerContainer.style.display = 'block';
+                
+                const timerBar = document.getElementById('timer-bar');
+                timerBar.style.transition = 'none';
+                timerBar.style.width = '100%';
+                void timerBar.offsetWidth; 
+                timerBar.style.transition = 'width 7s linear';
+                timerBar.style.width = '0%';
+                
+                // Запускаем эффект
+                triggerConfettiEffect();
+                
+                // Ждем 7 секунд, прячем табло и кормим кролика
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                    overlay.style.display = 'none';
+                    feedRabbit();
+                }, 7000);
+                
+            } else {
+                playSound('wrong');
+                const modal = document.getElementById('quiz-modal');
+                modal.classList.add('shake');
+                setTimeout(() => modal.classList.remove('shake'), 400);
+            }
+        }
+
+        function feedRabbit() {
+            currentObj.classList.remove('glow-pulse');
+            
+            const containerRect = document.querySelector('.game-container').getBoundingClientRect();
+            const rRect = rabbitContainer.getBoundingClientRect();
+            
+            const targetLeft = rRect.left - containerRect.left + (rRect.width / 2) - 75; 
+            const targetTop = rRect.top - containerRect.top + 30;
+            
+            currentObj.style.transition = 'left 1s cubic-bezier(0.5, 0, 1, 0.5), top 1s cubic-bezier(0.5, 0, 1, 0.5), transform 1s, opacity 1.2s';
+            currentObj.style.left = `${targetLeft}px`;
+            currentObj.style.top = `${targetTop}px`;
+            currentObj.style.transform = 'scale(0.2)';
+            currentObj.style.opacity = '0';
+            
+            setTimeout(() => {
+                rabbitContainer.classList.add('bounce');
+                setTimeout(() => rabbitContainer.classList.remove('bounce'), 500);
+                
+                currentObj.remove();
+                currentRound++;
+                updateScore();
+                
+                if (currentRound < CONFIG.targetScore) {
+                    spawnObject();
+                } else {
+                    const victory = document.getElementById('victory-screen');
+                    victory.classList.remove('hidden');
+                    victory.style.display = 'flex';
+                    triggerConfettiEffect();
+                }
+            }, 1000);
+        }
+
+        window.onload = () => {
+            updateScore();
+            setTimeout(spawnObject, 500);
+        };
+    </script>
+</body>
+</html>
