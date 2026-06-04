@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Present Simple Game</title>
+    <title>Present Simple Game (s / es)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap');
@@ -22,7 +22,7 @@
         .game-container {
             width: 100vw;
             height: 100vh;
-            background-image: url('https://i.postimg.cc/pV14VhtS/clean-image-2026-05-19T143634-290.png');
+            background-image: url('https://i.postimg.cc/Bnc3jn4V/clean-image-2026-06-04T131614-834.png');
             background-size: cover;
             background-position: center;
             position: relative;
@@ -81,37 +81,6 @@
             animation: pulse-glow 2s infinite ease-in-out;
         }
 
-        #quiz-modal {
-            background: linear-gradient(145deg, #ffffff, #fdfbf7);
-            border: 8px solid #f59e0b;
-            border-radius: 40px;
-            box-shadow: 15px 15px 40px rgba(0,0,0,0.4), 
-                        inset 0 0 20px rgba(245, 158, 11, 0.2);
-            max-width: 800px;
-            width: 90%;
-        }
-
-        .option-btn {
-            background: linear-gradient(145deg, #fbbf24, #f59e0b);
-            color: white;
-            font-weight: 800;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
-            border-radius: 25px;
-            border: 4px solid #d97706;
-            box-shadow: 0 8px 15px rgba(245, 158, 11, 0.4);
-            transition: all 0.2s;
-        }
-
-        .option-btn:hover {
-            transform: translateY(-3px) scale(1.05);
-            box-shadow: 0 12px 20px rgba(245, 158, 11, 0.6);
-        }
-
-        .option-btn:active {
-            transform: translateY(2px);
-            box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4);
-        }
-
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
             25% { transform: translateX(-15px); }
@@ -133,12 +102,45 @@
         }
 
         @keyframes bounce {
-            0%, 100% { transform: translateY(0) scale(1); }
-            50% { transform: translateY(-30px) scale(1.05); }
+            0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
+            50% { transform: translateX(-50%) translateY(-20px) scale(1.05); }
         }
 
         .bounce {
             animation: bounce 0.5s ease-in-out;
+        }
+
+        #quiz-modal {
+            background: linear-gradient(145deg, #ffffff, #fdfbf7);
+            border: 8px solid #f59e0b;
+            border-radius: 40px;
+            box-shadow: 15px 15px 40px rgba(0,0,0,0.4), 
+                        inset 0 0 20px rgba(245, 158, 11, 0.2);
+            max-width: 900px;
+            width: 95%;
+        }
+
+        .option-btn {
+            background: linear-gradient(145deg, #fbbf24, #f59e0b);
+            color: white;
+            font-weight: 800;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            border-radius: 25px;
+            border: 4px solid #d97706;
+            box-shadow: 0 8px 15px rgba(245, 158, 11, 0.4);
+            transition: all 0.2s;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 20px rgba(245, 158, 11, 0.6);
+        }
+
+        .option-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4);
         }
 
         @keyframes floatUp {
@@ -149,10 +151,16 @@
         .magic-particle {
             position: fixed;
             pointer-events: none;
-            /* Важно: 40, чтобы быть за табло, у которого 50 (Tailwind z-50) */
-            z-index: 40; 
-            font-size: 2.5rem;
+            z-index: 40; /* Под табло (z-50) */
+            font-size: 3rem;
             animation: floatUp 2s ease-out forwards;
+        }
+        
+        /* Плавно появляющаяся кнопка в конце */
+        #play-again-btn {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in-out;
         }
     </style>
 </head>
@@ -161,13 +169,15 @@
     <div class="game-container" id="main-scene">
         <div class="score-badge" id="score-display">0 / 12</div>
         
-        <div id="rabbit-container" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-32 h-32 flex items-center justify-center">
-            <!-- Кролик удален, контейнер оставлен для анимации полета овощей -->
+        <!-- Контейнер для кролика в лежанке (поднят выше и немного сдвинут вправо) -->
+        <div id="rabbit-container" class="absolute bottom-[18%] md:bottom-[22%] left-1/2 ml-2 md:ml-4 -translate-x-1/2 z-10 w-[420px] md:w-[620px] h-auto flex items-end justify-center drop-shadow-2xl pointer-events-none transition-all duration-700">
+            <img id="rabbit-img" src="https://i.postimg.cc/3Nv5YKtp/Gemini-Generated-Image-9kg4sd9kg4sd9kg4.png" alt="Rabbit" class="w-full h-auto object-contain">
         </div>
 
-        <div id="objects-layer" class="relative w-full h-full pointer-events-none"></div>
+        <!-- Игровой слой для объектов -->
+        <div id="objects-layer" class="relative w-full h-full pointer-events-none z-20"></div>
 
-        <!-- Оверлей с Табло (z-50 делает его поверх частиц) -->
+        <!-- Оверлей с Табло -->
         <div id="quiz-overlay" class="absolute inset-0 bg-black/60 hidden items-center justify-center z-50">
             <div id="quiz-modal" class="p-8 md:p-12 text-center flex flex-col items-center mx-4">
                 <h2 id="sentence-text" class="text-3xl md:text-5xl font-extrabold mb-10 text-gray-800 tracking-wide leading-relaxed"></h2>
@@ -177,6 +187,7 @@
                     <button class="option-btn text-4xl px-12 py-5" onclick="checkAnswer('es')">es</button>
                 </div>
                 
+                <!-- Полоска таймера для 7 секунд -->
                 <div id="timer-container" class="w-full mt-10 hidden">
                     <div class="h-5 w-full bg-gray-200 rounded-full overflow-hidden border-2 border-gray-300">
                         <div id="timer-bar" class="h-full bg-green-500 w-full rounded-full"></div>
@@ -185,49 +196,53 @@
             </div>
         </div>
 
-        <div id="victory-screen" class="absolute inset-0 bg-black/70 backdrop-blur-sm hidden flex-col items-center justify-center z-50">
-            <h1 class="text-6xl md:text-8xl text-white font-extrabold mb-6" style="text-shadow: 0 0 20px #4ade80, 0 0 40px #22c55e;">You Won!</h1>
-            <p class="text-3xl md:text-4xl text-white font-bold" style="text-shadow: 0 4px 8px rgba(0,0,0,0.8);">All vegetables are collected!</p>
-            <button onclick="location.reload()" class="mt-12 bg-green-500 hover:bg-green-600 text-white text-3xl font-bold py-5 px-12 rounded-full border-4 border-white shadow-[0_0_20px_rgba(34,197,94,0.6)] transition-transform hover:scale-110">Play Again</button>
+        <!-- Экран победы (Разделен на фон и текст) -->
+        <div id="victory-bg" class="absolute inset-0 bg-black/70 backdrop-blur-sm hidden z-50"></div>
+        <div id="victory-content" class="absolute inset-0 hidden flex-col items-center justify-between py-10 md:py-16 z-[70] pointer-events-none">
+            <div class="text-center mt-4 md:mt-10">
+                <h1 class="text-6xl md:text-8xl text-white font-extrabold mb-4" style="text-shadow: 0 0 20px #4ade80, 0 0 40px #22c55e;">Wonderful!</h1>
+                <p class="text-3xl md:text-4xl text-white font-bold" style="text-shadow: 0 4px 8px rgba(0,0,0,0.8);">The rabbit is very happy!</p>
+            </div>
+            
+            <button id="play-again-btn" onclick="location.reload()" class="mb-6 bg-green-500 hover:bg-green-600 text-white text-3xl font-bold py-5 px-12 rounded-full border-4 border-white shadow-[0_0_20px_rgba(34,197,94,0.6)] transition-transform hover:scale-110">Play Again</button>
         </div>
     </div>
 
     <script>
         const CONFIG = {
             objectImages: [
-                "https://i.postimg.cc/5NYGX44x/Gemini-Generated-Image-z5ynpuz5ynpuz5yn.png",
-                "https://i.postimg.cc/m2zqPLbd/Gemini-Generated-Image-w41bejw41bejw41b.png",
-                "https://i.postimg.cc/02M3zkkR/Gemini-Generated-Image-upyrjwupyrjwupyr.png",
-                "https://i.postimg.cc/3J46k8KV/Gemini-Generated-Image-rgm5wlrgm5wlrgm5.png",
-                "https://i.postimg.cc/WbFKdN2W/Gemini-Generated-Image-randfzrandfzrand.png",
-                "https://i.postimg.cc/HscKrYYY/Gemini-Generated-Image-gn9y78gn9y78gn9y.png",
-                "https://i.postimg.cc/sDQ8MjVw/Gemini-Generated-Image-dce3pmdce3pmdce3.png",
-                "https://i.postimg.cc/PrpcCXtV/Gemini-Generated-Image-70xmri70xmri70xm.png",
-                "https://i.postimg.cc/15nT8m9b/Gemini-Generated-Image-5sh9wm5sh9wm5sh9.png"
+                "https://i.postimg.cc/qq3V4k1C/Gemini-Generated-Image-z5ynpuz5ynpuz5yn.png",
+                "https://i.postimg.cc/D0Xkn2xG/Gemini-Generated-Image-upyrjwupyrjwupyr.png",
+                "https://i.postimg.cc/fyct2S6K/Gemini-Generated-Image-wc8qbrwc8qbrwc8q.png",
+                "https://i.postimg.cc/5tsMmKHz/Gemini-Generated-Image-lmb389lmb389lmb3.png",
+                "https://i.postimg.cc/0NVqCX6b/Gemini-Generated-Image-s3paahs3paahs3pa.png",
+                "https://i.postimg.cc/fLkQq7XG/Gemini-Generated-Image-rj7097rj7097rj70.png",
+                "https://i.postimg.cc/rmbXBdCn/Gemini-Generated-Image-6sid996sid996sid.png",
+                "https://i.postimg.cc/50GdhHqp/Gemini-Generated-Image-iaydmpiaydmpiayd.png",
+                "https://i.postimg.cc/KjMSxZ01/Gemini-Generated-Image-gn9y78gn9y78gn9y.png"
             ],
+            rabbitImages: {
+                start: "https://i.postimg.cc/3Nv5YKtp/Gemini-Generated-Image-9kg4sd9kg4sd9kg4.png",   // Кролик 1
+                happy: "https://i.postimg.cc/mrmGSpcC/Gemini-Generated-Image-isj0dgisj0dgisj0.png",   // Кролик 2
+                victory: "https://i.postimg.cc/W45P7YDr/Gemini-Generated-Image-myo0e3myo0e3myo0.png" // Кролик 3
+            },
             targetScore: 12
         };
 
         const gameData = [
-            { base: "He (go) to school every day.", ans: "es", full: "He goes to school every day." },
-            { base: "She (visit) her grandparents on Sunday.", ans: "s", full: "She visits her grandparents on Sunday." },
-            { base: "He (live) in a flat.", ans: "s", full: "He lives in a flat." },
-            { base: "He (play) basketball.", ans: "s", full: "He plays basketball." },
-            { base: "She (do) drama on Friday.", ans: "es", full: "She does drama on Friday." },
-            { base: "He (do) karate on Tuesday.", ans: "es", full: "He does karate on Tuesday." },
-            { base: "She (do) gymnastics every Saturday.", ans: "es", full: "She does gymnastics every Saturday." },
-            { base: "It (like) ice cream.", ans: "s", full: "It likes ice cream." },
-            { base: "She (cook) dinner every day.", ans: "s", full: "She cooks dinner every day." },
-            { base: "He (read) books.", ans: "s", full: "He reads books." },
-            { base: "It (play) football.", ans: "s", full: "It plays football." },
-            { base: "She (watch) cartoons on Wednesday.", ans: "es", full: "She watches cartoons on Wednesday." }
+            { q: "He <span class='text-orange-500'>(go)</span> to school on weekdays.", ans: "es", full: "He <span class='text-green-600 font-bold'>goes</span> to school on weekdays." },
+            { q: "She <span class='text-orange-500'>(visit)</span> her grandparents on Sunday.", ans: "s", full: "She <span class='text-green-600 font-bold'>visits</span> her grandparents on Sunday." },
+            { q: "He <span class='text-orange-500'>(live)</span> in a flat.", ans: "s", full: "He <span class='text-green-600 font-bold'>lives</span> in a flat." },
+            { q: "He often <span class='text-orange-500'>(play)</span> basketball.", ans: "s", full: "He often <span class='text-green-600 font-bold'>plays</span> basketball." },
+            { q: "She <span class='text-orange-500'>(do)</span> homework in the evening.", ans: "es", full: "She <span class='text-green-600 font-bold'>does</span> homework in the evening." },
+            { q: "He <span class='text-orange-500'>(do)</span> karate on Tuesday.", ans: "es", full: "He <span class='text-green-600 font-bold'>does</span> karate on Tuesday." },
+            { q: "She <span class='text-orange-500'>(do)</span> gymnastics every Saturday.", ans: "es", full: "She <span class='text-green-600 font-bold'>does</span> gymnastics every Saturday." },
+            { q: "It <span class='text-orange-500'>(like)</span> carrots.", ans: "s", full: "It <span class='text-green-600 font-bold'>likes</span> carrots." },
+            { q: "She <span class='text-orange-500'>(cook)</span> dinner every day.", ans: "s", full: "She <span class='text-green-600 font-bold'>cooks</span> dinner every day." },
+            { q: "He sometimes <span class='text-orange-500'>(read)</span> books.", ans: "s", full: "He sometimes <span class='text-green-600 font-bold'>reads</span> books." },
+            { q: "It <span class='text-orange-500'>(play)</span> football.", ans: "s", full: "It <span class='text-green-600 font-bold'>plays</span> football." },
+            { q: "She <span class='text-orange-500'>(watch)</span> cartoons on Wednesday.", ans: "es", full: "She <span class='text-green-600 font-bold'>watches</span> cartoons on Wednesday." }
         ];
-
-        // Перемешиваем массив с предложениями (алгоритм Фишера-Йетса)
-        for (let i = gameData.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [gameData[i], gameData[j]] = [gameData[j], gameData[i]];
-        }
 
         let currentRound = 0;
         let currentObj = null;
@@ -237,6 +252,7 @@
         const overlay = document.getElementById('quiz-overlay');
         const sentenceEl = document.getElementById('sentence-text');
         const rabbitContainer = document.getElementById('rabbit-container');
+        const rabbitImg = document.getElementById('rabbit-img');
 
         function playSound(type) {
             try {
@@ -264,19 +280,18 @@
             } catch(e) {}
         }
 
-        function triggerConfettiEffect() {
-            const end = Date.now() + 7000; // Эффект длится 7 секунд
-            const emojis = ['🥕']; // Оставляем только морковки
+        function triggerCarrotsEffect() {
+            const end = Date.now() + 7000; // 7 секунд летящих морковок
             let lastFrameTime = Date.now();
             
             (function frame() {
                 if (Date.now() > end) return;
                 
-                if (Date.now() - lastFrameTime > 50) {
-                    for (let i = 0; i < 3; i++) {
+                if (Date.now() - lastFrameTime > 250) {
+                    for (let i = 0; i < 2; i++) {
                         const particle = document.createElement('div');
                         particle.className = 'magic-particle';
-                        particle.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                        particle.innerText = '🥕';
                         
                         particle.style.left = (Math.random() * 100) + 'vw';
                         particle.style.top = '100vh';
@@ -303,52 +318,52 @@
         function spawnObject() {
             currentObj = document.createElement('div');
             currentObj.className = 'game-object pointer-events-auto';
+            
+            // Выбираем картинку овоща по кругу
             const imgUrl = CONFIG.objectImages[currentRound % CONFIG.objectImages.length];
             currentObj.innerHTML = `<img src="${imgUrl}" alt="vegetable">`;
             
             objectsLayer.appendChild(currentObj);
             currentObj.style.left = '-300px';
-            
-            // Заставляем браузер применить начальную позицию (reflow)
-            void currentObj.offsetWidth;
-            
-            // Начинаем анимацию
-            currentObj.style.transition = 'left 2s ease-in-out';
-            const targetLeft = window.innerWidth > 768 ? window.innerWidth - 250 : window.innerWidth - 180;
-            currentObj.style.left = `${targetLeft}px`;
-            
-            // Функция активации объекта
-            const activateObject = () => {
-                if (currentObj.dataset.active === "true") return; // Защита от двойного срабатывания
-                currentObj.dataset.active = "true";
-                currentObj.classList.add('glow-pulse');
-                currentObj.style.cursor = 'pointer';
-                
-                currentObj.onclick = () => {
-                    if (!currentObj.dataset.clicked) {
-                        currentObj.dataset.clicked = "true";
-                        openBoard();
-                    }
-                };
+            currentObj.style.cursor = 'pointer';
+
+            // Привязываем клик СРАЗУ (без ожидания конца анимации)
+            const triggerOpen = (e) => {
+                if (e) e.preventDefault();
+                if (!currentObj.dataset.clicked) {
+                    currentObj.dataset.clicked = "true";
+                    openBoard();
+                }
             };
+
+            currentObj.onclick = triggerOpen;
+            currentObj.addEventListener('touchstart', triggerOpen, { passive: false });
             
-            // Активируем после завершения CSS-перехода, либо принудительно через 2.1 секунды (фоллбек)
-            currentObj.addEventListener('transitionend', activateObject);
-            setTimeout(activateObject, 2100);
+            void currentObj.offsetWidth; // Reflow
+            
+            requestAnimationFrame(() => {
+                currentObj.style.transition = 'left 2s ease-in-out';
+                const targetLeft = window.innerWidth > 768 ? window.innerWidth - 250 : window.innerWidth - 180;
+                currentObj.style.left = `${targetLeft}px`;
+            });
+            
+            // Добавляем свечение через 2 секунды (примерное время окончания пути)
+            setTimeout(() => {
+                if (currentObj && !currentObj.dataset.clicked) {
+                    currentObj.classList.add('glow-pulse');
+                }
+            }, 2000);
         }
 
         function openBoard() {
+            // Подготавливаем вопрос
             sentenceEl.classList.remove('text-green-600', 'text-pop');
             sentenceEl.classList.add('text-gray-800');
-            
-            const formattedBase = gameData[currentRound].base.replace(/\((.*?)\)/, '<span class="text-orange-500">($1)</span>');
-            sentenceEl.innerHTML = formattedBase;
+            sentenceEl.innerHTML = gameData[currentRound].q;
             
             document.getElementById('buttons-container').style.display = 'flex';
             document.getElementById('timer-container').style.display = 'none';
             
-            // Показываем оверлей
-            overlay.classList.remove('hidden');
             overlay.style.display = 'flex';
         }
 
@@ -357,32 +372,36 @@
             
             if (isCorrect) {
                 playSound('correct');
+                // Этап 1: Прячем табло, овощ летит к кролику
+                overlay.style.display = 'none';
+                currentObj.classList.remove('glow-pulse');
                 
-                sentenceEl.classList.remove('text-gray-800');
-                sentenceEl.classList.add('text-green-600', 'text-pop');
-                sentenceEl.innerHTML = gameData[currentRound].full;
-                
-                document.getElementById('buttons-container').style.display = 'none';
-                const timerContainer = document.getElementById('timer-container');
-                timerContainer.style.display = 'block';
-                
-                const timerBar = document.getElementById('timer-bar');
-                timerBar.style.transition = 'none';
-                timerBar.style.width = '100%';
-                void timerBar.offsetWidth; 
-                timerBar.style.transition = 'width 7s linear';
-                timerBar.style.width = '0%';
-                
-                // Запускаем эффект
-                triggerConfettiEffect();
-                
-                // Ждем 7 секунд, прячем табло и кормим кролика
+                const rRect = rabbitContainer.getBoundingClientRect();
+                const containerRect = document.querySelector('.game-container').getBoundingClientRect();
+                const targetLeft = rRect.left - containerRect.left + (rRect.width / 2) - 75;
+                const targetTop = rRect.top - containerRect.top + (rRect.height / 2) - 75;
+
+                currentObj.style.transition = 'left 1s cubic-bezier(0.5, 0, 1, 0.5), top 1s cubic-bezier(0.5, 0, 1, 0.5), transform 1s, opacity 1.2s';
+                currentObj.style.left = `${targetLeft}px`;
+                currentObj.style.top = `${targetTop}px`;
+                currentObj.style.transform = 'scale(0.2)';
+                currentObj.style.opacity = '0';
+
                 setTimeout(() => {
-                    overlay.classList.add('hidden');
-                    overlay.style.display = 'none';
-                    feedRabbit();
-                }, 7000);
-                
+                    currentObj.remove();
+                    
+                    // Выбор кролика: меняем Кролика 2 и Кролика 3 каждые 2 предложения
+                    const useRabbit3 = Math.floor(currentRound / 2) % 2 === 1;
+                    rabbitImg.src = useRabbit3 ? CONFIG.rabbitImages.victory : CONFIG.rabbitImages.happy;
+                    
+                    rabbitContainer.classList.add('bounce');
+                    setTimeout(() => rabbitContainer.classList.remove('bounce'), 500);
+
+                    // Смотрим на кролика 2 секунды, затем показываем ответ
+                    setTimeout(showCorrectSentence, 2000);
+
+                }, 1000); // Время полета овоща 1 секунда
+
             } else {
                 playSound('wrong');
                 const modal = document.getElementById('quiz-modal');
@@ -391,42 +410,74 @@
             }
         }
 
-        function feedRabbit() {
-            currentObj.classList.remove('glow-pulse');
+        function showCorrectSentence() {
+            // Этап 2: Показываем табло с правильным предложением на 7 секунд
+            sentenceEl.classList.remove('text-gray-800');
+            sentenceEl.classList.add('text-gray-800', 'text-pop'); // Базовый цвет остается, так как зеленый прописан в HTML data
+            sentenceEl.innerHTML = gameData[currentRound].full;
+
+            document.getElementById('buttons-container').style.display = 'none';
             
-            const containerRect = document.querySelector('.game-container').getBoundingClientRect();
-            const rRect = rabbitContainer.getBoundingClientRect();
+            const timerContainer = document.getElementById('timer-container');
+            timerContainer.style.display = 'block';
             
-            const targetLeft = rRect.left - containerRect.left + (rRect.width / 2) - 75; 
-            const targetTop = rRect.top - containerRect.top + 30;
+            overlay.style.display = 'flex';
+            triggerCarrotsEffect(); // Запускаем морковки на заднем фоне
             
-            currentObj.style.transition = 'left 1s cubic-bezier(0.5, 0, 1, 0.5), top 1s cubic-bezier(0.5, 0, 1, 0.5), transform 1s, opacity 1.2s';
-            currentObj.style.left = `${targetLeft}px`;
-            currentObj.style.top = `${targetTop}px`;
-            currentObj.style.transform = 'scale(0.2)';
-            currentObj.style.opacity = '0';
+            const timerBar = document.getElementById('timer-bar');
+            timerBar.style.transition = 'none';
+            timerBar.style.width = '100%';
+            void timerBar.offsetWidth; // Reflow
+            
+            // Таймер ровно на 7 секунд
+            timerBar.style.transition = 'width 7s linear';
+            timerBar.style.width = '0%';
             
             setTimeout(() => {
-                rabbitContainer.classList.add('bounce');
-                setTimeout(() => rabbitContainer.classList.remove('bounce'), 500);
+                overlay.style.display = 'none';
+                rabbitImg.src = CONFIG.rabbitImages.start; // Возвращаем Кролика 1
                 
-                currentObj.remove();
                 currentRound++;
                 updateScore();
                 
                 if (currentRound < CONFIG.targetScore) {
                     spawnObject();
                 } else {
-                    const victory = document.getElementById('victory-screen');
-                    victory.classList.remove('hidden');
-                    victory.style.display = 'flex';
-                    triggerConfettiEffect();
+                    showVictory();
                 }
-            }, 1000);
+            }, 7000);
+        }
+
+        function showVictory() {
+            // Этап Финал: Показываем Кролика 3 на 6 секунд в той же лежанке, затем кнопку Play Again
+            rabbitImg.src = CONFIG.rabbitImages.victory;
+            rabbitContainer.classList.remove('z-10');
+            rabbitContainer.classList.add('z-[60]'); // Поднимаем кролика над фоном (z-50)
+            
+            // Показываем фон и текст отдельно
+            document.getElementById('victory-bg').style.display = 'block';
+            const vc = document.getElementById('victory-content');
+            vc.style.display = 'flex';
+            
+            triggerCarrotsEffect();
+            
+            setTimeout(() => {
+                const playBtn = document.getElementById('play-again-btn');
+                playBtn.style.opacity = '1';
+                playBtn.style.pointerEvents = 'auto';
+            }, 6000); // Ждем 6 секунд
         }
 
         window.onload = () => {
+            // Перемешиваем массив с вопросами случайным образом (Алгоритм Фишера-Йетса)
+            for (let i = gameData.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameData[i], gameData[j]] = [gameData[j], gameData[i]];
+            }
+
             updateScore();
+            // Начальная картинка кролика
+            rabbitImg.src = CONFIG.rabbitImages.start;
             setTimeout(spawnObject, 500);
         };
     </script>
