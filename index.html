@@ -195,16 +195,17 @@
             </div>
         </div>
 
-        <!-- Экран победы (Разделен на фон и текст) -->
+        <!-- Экран победы (Фон, Текст и Кнопка разделены) -->
         <div id="victory-bg" class="absolute inset-0 bg-black/70 backdrop-blur-sm hidden z-50"></div>
-        <div id="victory-content" class="absolute inset-0 hidden flex-col items-center justify-between py-10 md:py-16 z-[70] pointer-events-none">
-            <div class="text-center mt-4 md:mt-10">
+        
+        <div id="victory-text" class="absolute inset-0 hidden flex-col items-center justify-center z-[70] pointer-events-none transition-opacity duration-1000">
+            <div class="text-center">
                 <h1 class="text-6xl md:text-8xl text-white font-extrabold mb-4" style="text-shadow: 0 0 20px #4ade80, 0 0 40px #22c55e;">Wonderful!</h1>
                 <p class="text-3xl md:text-4xl text-white font-bold" style="text-shadow: 0 4px 8px rgba(0,0,0,0.8);">The rabbit is very happy!</p>
             </div>
-            
-            <button id="play-again-btn" onclick="location.reload()" class="mb-6 bg-green-500 hover:bg-green-600 text-white text-3xl font-bold py-5 px-12 rounded-full border-4 border-white shadow-[0_0_20px_rgba(34,197,94,0.6)] transition-transform hover:scale-110">Play Again</button>
         </div>
+        
+        <button id="play-again-btn" onclick="location.reload()" class="absolute bottom-12 left-1/2 -translate-x-1/2 hidden bg-green-500 hover:bg-green-600 text-white text-3xl font-bold py-5 px-12 rounded-full border-4 border-white shadow-[0_0_20px_rgba(34,197,94,0.6)] transition-transform hover:scale-110 z-[70]">Play Again</button>
     </div>
 
     <script>
@@ -448,23 +449,42 @@
         }
 
         function showVictory() {
-            // Этап Финал: Показываем Кролика 3 на 6 секунд в той же лежанке, затем кнопку Play Again
-            rabbitImg.src = CONFIG.rabbitImages.victory;
-            rabbitContainer.classList.remove('z-10');
-            rabbitContainer.classList.add('z-[60]'); // Поднимаем кролика над фоном (z-50)
-            
-            // Показываем фон и текст отдельно
+            // Этап Финал 1: Показываем затемненный фон и текст
             document.getElementById('victory-bg').style.display = 'block';
-            const vc = document.getElementById('victory-content');
-            vc.style.display = 'flex';
+            
+            const vText = document.getElementById('victory-text');
+            vText.style.display = 'flex';
+            vText.style.opacity = '1';
             
             triggerCarrotsEffect();
             
+            // Ждем 5 секунд, затем прячем текст и показываем Кролика 3 с кнопкой
             setTimeout(() => {
-                const playBtn = document.getElementById('play-again-btn');
-                playBtn.style.opacity = '1';
-                playBtn.style.pointerEvents = 'auto';
-            }, 6000); // Ждем 6 секунд
+                vText.style.opacity = '0'; // Плавное исчезновение текста
+                
+                setTimeout(() => {
+                    vText.style.display = 'none';
+                    
+                    // Показываем Кролика 3
+                    rabbitImg.src = CONFIG.rabbitImages.victory;
+                    rabbitContainer.classList.remove('z-10');
+                    rabbitContainer.classList.add('z-[60]'); // Выносим кролика над фоном (z-50)
+                    
+                    // Показываем кнопку
+                    const playBtn = document.getElementById('play-again-btn');
+                    playBtn.style.display = 'block';
+                    
+                    // Небольшая задержка для плавного появления кнопки
+                    setTimeout(() => {
+                        playBtn.style.opacity = '1';
+                        playBtn.style.pointerEvents = 'auto';
+                    }, 50);
+                    
+                    triggerCarrotsEffect(); // Еще морковки для счастливого кролика
+                    
+                }, 1000); // Ждем пока исчезнет текст
+                
+            }, 5000); // Читаем текст 5 секунд
         }
 
         window.onload = () => {
