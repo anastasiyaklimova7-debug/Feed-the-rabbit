@@ -4,9 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Present Simple Game (s / es)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preload" as="image" href="images/background.webp">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap');
+        @font-face {
+            font-family: 'Montserrat';
+            src: url('fonts/montserrat.woff2') format('woff2');
+            font-weight: 100 900;
+            font-display: swap;
+        }
 
         body {
             font-family: 'Montserrat', sans-serif;
@@ -22,7 +27,8 @@
         .game-container {
             width: 100vw;
             height: 100vh;
-            background-image: url('https://i.postimg.cc/Bnc3jn4V/clean-image-2026-06-04T131614-834.png');
+            height: 100dvh;
+            background-image: url('images/background.webp');
             background-size: cover;
             background-position: center;
             position: relative;
@@ -44,17 +50,18 @@
             white-space: nowrap;
         }
 
+        /* Движутся только transform и opacity: их считает видеокарта, без пересчёта страницы */
         .game-object {
             position: absolute;
             top: 10%;
+            right: 30px;
             width: 150px;
             height: 150px;
             z-index: 20;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            cursor: pointer;
+            will-change: transform;
         }
-        
+
         @media (min-width: 768px) {
             .game-object {
                 width: 220px;
@@ -62,33 +69,68 @@
             }
         }
 
+        .veg-y, .veg-body {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            will-change: transform;
+        }
+
         .game-object img {
+            position: relative;
             width: 100%;
             height: 100%;
             object-fit: contain;
             pointer-events: none;
-            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.4));
+            filter: drop-shadow(0 10px 12px rgba(0,0,0,0.35));
         }
 
-        @keyframes pulse-glow {
-            0% { filter: drop-shadow(0 0 15px #4ade80); transform: scale(1); }
-            50% { filter: drop-shadow(0 0 40px #facc15); transform: scale(1.08) rotate(2deg); }
-            100% { filter: drop-shadow(0 0 15px #4ade80); transform: scale(1); }
+        /* Свечение - отдельный слой под овощем */
+        .veg-glow {
+            position: absolute;
+            inset: -18%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(250,204,21,0.95) 0%, rgba(163,230,53,0.65) 40%, rgba(74,222,128,0) 70%);
+            opacity: 0;
+            pointer-events: none;
         }
 
-        .glow-pulse {
-            animation: pulse-glow 2s infinite ease-in-out;
+        .glow-pulse .veg-glow { animation: glow 2s infinite ease-in-out; }
+        .glow-pulse .veg-body { animation: veg-pulse 2s infinite ease-in-out; }
+
+        @keyframes glow {
+            0%, 100% { opacity: 0.35; transform: scale(0.88); }
+            50% { opacity: 1; transform: scale(1.08); }
         }
 
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-15px); }
-            50% { transform: translateX(15px); }
-            75% { transform: translateX(-15px); }
+        @keyframes veg-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08) rotate(2deg); }
         }
 
-        .shake {
-            animation: shake 0.4s ease-in-out;
+        /* Три кролика лежат друг на друге, виден один: смена позы без мигания */
+        #rabbit-body {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            transform-origin: 50% 90%;
+            will-change: transform;
+            animation: breathe 3.2s infinite ease-in-out;
+        }
+
+        #rabbit-body img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+        }
+
+        #rabbit-body img.active { opacity: 1; }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.994, 1.014); }
         }
 
         .text-pop {
@@ -100,20 +142,11 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        @keyframes bounce {
-            0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
-            50% { transform: translateX(-50%) translateY(-20px) scale(1.05); }
-        }
-
-        .bounce {
-            animation: bounce 0.5s ease-in-out;
-        }
-
         #quiz-modal {
             background: linear-gradient(145deg, #ffffff, #fdfbf7);
             border: 8px solid #f59e0b;
             border-radius: 40px;
-            box-shadow: 15px 15px 40px rgba(0,0,0,0.4), 
+            box-shadow: 15px 15px 40px rgba(0,0,0,0.4),
                         inset 0 0 20px rgba(245, 158, 11, 0.2);
             max-width: 900px;
             width: 95%;
@@ -127,7 +160,7 @@
             border-radius: 25px;
             border: 4px solid #d97706;
             box-shadow: 0 8px 15px rgba(245, 158, 11, 0.4);
-            transition: all 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s;
             cursor: pointer;
             user-select: none;
         }
@@ -143,18 +176,22 @@
         }
 
         @keyframes floatUp {
-            0% { transform: translate(0, 0) rotate(0deg) scale(0.5); opacity: 1; filter: drop-shadow(0 0 5px rgba(255,255,255,0.8)); }
-            100% { transform: translate(var(--drift), -80vh) rotate(360deg) scale(1.5); opacity: 0; filter: drop-shadow(0 0 15px rgba(255,255,255,0)); }
+            0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.5); opacity: 0; }
+            10% { opacity: 1; }
+            60% { opacity: 1; }
+            100% { transform: translate3d(var(--drift), -80vh, 0) rotate(var(--spin)) scale(1.5); opacity: 0; }
         }
 
         .magic-particle {
             position: fixed;
+            top: 100vh;
             pointer-events: none;
             z-index: 40; /* Под табло (z-50) */
             font-size: 3rem;
+            will-change: transform, opacity;
             animation: floatUp 2s ease-out forwards;
         }
-        
+
         /* Плавно появляющаяся кнопка в конце */
         #play-again-btn {
             opacity: 0;
@@ -162,15 +199,22 @@
             transition: opacity 1s ease-in-out;
         }
     </style>
+    <style>/* Tailwind, только используемые классы */
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.bottom-12{bottom:3rem}.bottom-\[18\%\]{bottom:18%}.left-1\/2{left:50%}.z-10{z-index:10}.z-20{z-index:20}.z-50{z-index:50}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.mx-4{margin-left:1rem;margin-right:1rem}.mb-10{margin-bottom:2.5rem}.mb-4{margin-bottom:1rem}.ml-2{margin-left:.5rem}.mt-10{margin-top:2.5rem}.block{display:block}.flex{display:flex}.hidden{display:none}.h-5{height:1.25rem}.h-auto{height:auto}.h-full{height:100%}.w-\[380px\]{width:380px}.w-full{width:100%}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.flex-col{flex-direction:column}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-center{justify-content:center}.gap-8{gap:2rem}.overflow-hidden{overflow:hidden}.rounded-full{border-radius:9999px}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-gray-300{--tw-border-opacity:1;border-color:rgb(209 213 219/var(--tw-border-opacity,1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255/var(--tw-border-opacity,1))}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-black\/70{background-color:rgba(0,0,0,.7)}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(229 231 235/var(--tw-bg-opacity,1))}.bg-green-500{--tw-bg-opacity:1;background-color:rgb(34 197 94/var(--tw-bg-opacity,1))}.p-8{padding:2rem}.px-12{padding-left:3rem;padding-right:3rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.text-center{text-align:center}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-6xl{font-size:3.75rem;line-height:1}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.leading-relaxed{line-height:1.625}.tracking-wide{letter-spacing:.025em}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55/var(--tw-text-opacity,1))}.text-green-600{--tw-text-opacity:1;color:rgb(22 163 74/var(--tw-text-opacity,1))}.text-orange-500{--tw-text-opacity:1;color:rgb(249 115 22/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.shadow-\[0_0_20px_rgba\(34\2c 197\2c 94\2c 0\.6\)\]{--tw-shadow:0 0 20px rgba(34,197,94,.6);--tw-shadow-colored:0 0 20px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.drop-shadow,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-1000{transition-duration:1s}.ease-in{transition-timing-function:cubic-bezier(.4,0,1,1)}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:scale-110:hover{--tw-scale-x:1.1;--tw-scale-y:1.1;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:bg-green-600:hover{--tw-bg-opacity:1;background-color:rgb(22 163 74/var(--tw-bg-opacity,1))}@media (min-width:768px){.md\:bottom-\[22\%\]{bottom:22%}.md\:ml-4{margin-left:1rem}.md\:w-\[550px\]{width:550px}.md\:p-12{padding:3rem}.md\:text-4xl{font-size:2.25rem;line-height:2.5rem}.md\:text-5xl{font-size:3rem;line-height:1}.md\:text-8xl{font-size:6rem;line-height:1}}
+</style>
 </head>
 <body>
 
     <div class="game-container" id="main-scene">
         <div class="score-badge" id="score-display">0 / 12</div>
-        
+
         <!-- Контейнер для кролика в лежанке (поднят выше и немного сдвинут вправо) -->
-        <div id="rabbit-container" class="absolute bottom-[18%] md:bottom-[22%] left-1/2 ml-2 md:ml-4 -translate-x-1/2 z-10 w-[380px] md:w-[550px] h-auto flex items-end justify-center drop-shadow-2xl pointer-events-none transition-all duration-700">
-            <img id="rabbit-img" src="https://i.postimg.cc/3Nv5YKtp/Gemini-Generated-Image-9kg4sd9kg4sd9kg4.png" alt="Rabbit" class="w-full h-auto object-contain">
+        <div id="rabbit-container" class="absolute bottom-[18%] md:bottom-[22%] left-1/2 ml-2 md:ml-4 -translate-x-1/2 z-10 w-[380px] md:w-[550px] h-auto flex items-end justify-center pointer-events-none">
+            <div id="rabbit-body">
+                <img data-pose="start" class="active" src="images/rabbit-start.webp" alt="Rabbit">
+                <img data-pose="happy" src="images/rabbit-happy.webp" alt="">
+                <img data-pose="victory" src="images/rabbit-joy.webp" alt="">
+            </div>
         </div>
 
         <!-- Игровой слой для объектов -->
@@ -180,12 +224,12 @@
         <div id="quiz-overlay" class="absolute inset-0 bg-black/60 hidden items-center justify-center z-50">
             <div id="quiz-modal" class="p-8 md:p-12 text-center flex flex-col items-center mx-4">
                 <h2 id="sentence-text" class="text-3xl md:text-5xl font-extrabold mb-10 text-gray-800 tracking-wide leading-relaxed"></h2>
-                
+
                 <div id="buttons-container" class="flex gap-8 w-full justify-center">
                     <button class="option-btn text-4xl px-12 py-5" onclick="checkAnswer('s')">s</button>
                     <button class="option-btn text-4xl px-12 py-5" onclick="checkAnswer('es')">es</button>
                 </div>
-                
+
                 <!-- Полоска таймера для 7 секунд -->
                 <div id="timer-container" class="w-full mt-10 hidden">
                     <div class="h-5 w-full bg-gray-200 rounded-full overflow-hidden border-2 border-gray-300">
@@ -196,36 +240,29 @@
         </div>
 
         <!-- Экран победы (Фон, Текст и Кнопка разделены) -->
-        <div id="victory-bg" class="absolute inset-0 bg-black/70 backdrop-blur-sm hidden z-50"></div>
-        
+        <div id="victory-bg" class="absolute inset-0 bg-black/70 hidden z-50"></div>
+
         <div id="victory-text" class="absolute inset-0 hidden flex-col items-center justify-center z-[70] pointer-events-none transition-opacity duration-1000">
             <div class="text-center">
                 <h1 class="text-6xl md:text-8xl text-white font-extrabold mb-4" style="text-shadow: 0 0 20px #4ade80, 0 0 40px #22c55e;">Wonderful!</h1>
                 <p class="text-3xl md:text-4xl text-white font-bold" style="text-shadow: 0 4px 8px rgba(0,0,0,0.8);">The rabbit is very happy!</p>
             </div>
         </div>
-        
+
         <button id="play-again-btn" onclick="location.reload()" class="absolute bottom-12 left-1/2 -translate-x-1/2 hidden bg-green-500 hover:bg-green-600 text-white text-3xl font-bold py-5 px-12 rounded-full border-4 border-white shadow-[0_0_20px_rgba(34,197,94,0.6)] transition-transform hover:scale-110 z-[70]">Play Again</button>
     </div>
 
     <script>
         const CONFIG = {
+            // Овощи идут по кругу. Чтобы добавить новый, положите картинку в images и допишите строку
             objectImages: [
-                "https://i.postimg.cc/qq3V4k1C/Gemini-Generated-Image-z5ynpuz5ynpuz5yn.png",
-                "https://i.postimg.cc/D0Xkn2xG/Gemini-Generated-Image-upyrjwupyrjwupyr.png",
-                "https://i.postimg.cc/fyct2S6K/Gemini-Generated-Image-wc8qbrwc8qbrwc8q.png",
-                "https://i.postimg.cc/5tsMmKHz/Gemini-Generated-Image-lmb389lmb389lmb3.png",
-                "https://i.postimg.cc/0NVqCX6b/Gemini-Generated-Image-s3paahs3paahs3pa.png",
-                "https://i.postimg.cc/fLkQq7XG/Gemini-Generated-Image-rj7097rj7097rj70.png",
-                "https://i.postimg.cc/rmbXBdCn/Gemini-Generated-Image-6sid996sid996sid.png",
-                "https://i.postimg.cc/50GdhHqp/Gemini-Generated-Image-iaydmpiaydmpiayd.png",
-                "https://i.postimg.cc/KjMSxZ01/Gemini-Generated-Image-gn9y78gn9y78gn9y.png"
+                "images/apple.webp",
+                "images/cucumber.webp",
+                "images/zucchini.webp",
+                "images/celery.webp",
+                "images/pepper.webp",
+                "images/broccoli.webp"
             ],
-            rabbitImages: {
-                start: "https://i.postimg.cc/3Nv5YKtp/Gemini-Generated-Image-9kg4sd9kg4sd9kg4.png",   // Кролик 1
-                happy: "https://i.postimg.cc/mrmGSpcC/Gemini-Generated-Image-isj0dgisj0dgisj0.png",   // Кролик 2
-                victory: "https://i.postimg.cc/W45P7YDr/Gemini-Generated-Image-myo0e3myo0e3myo0.png" // Кролик 3
-            },
             targetScore: 12
         };
 
@@ -252,14 +289,32 @@
         const overlay = document.getElementById('quiz-overlay');
         const sentenceEl = document.getElementById('sentence-text');
         const rabbitContainer = document.getElementById('rabbit-container');
-        const rabbitImg = document.getElementById('rabbit-img');
+        const rabbitBody = document.getElementById('rabbit-body');
+        const quizModal = document.getElementById('quiz-modal');
+
+        // Загружаем овощи заранее, чтобы они не появлялись с задержкой
+        const preloaded = CONFIG.objectImages.map(src => {
+            const img = new Image();
+            img.src = src;
+            return img;
+        });
+
+        function setRabbit(pose) {
+            rabbitBody.querySelectorAll('img').forEach(img => {
+                img.classList.toggle('active', img.dataset.pose === pose);
+            });
+        }
+
+        let audioCtx = null;
 
         function playSound(type) {
             try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                const ctx = audioCtx;
+                if (ctx.state === 'suspended') ctx.resume();
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
-                
+
                 if (type === 'correct') {
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(523.25, ctx.currentTime);
@@ -272,7 +327,7 @@
                     gain.gain.setValueAtTime(0.1, ctx.currentTime);
                     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
                 }
-                
+
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start();
@@ -282,33 +337,26 @@
 
         function triggerCarrotsEffect() {
             const end = Date.now() + 7000; // 7 секунд летящих морковок
-            let lastFrameTime = Date.now();
-            
-            (function frame() {
-                if (Date.now() > end) return;
-                
-                if (Date.now() - lastFrameTime > 250) {
-                    for (let i = 0; i < 2; i++) {
-                        const particle = document.createElement('div');
-                        particle.className = 'magic-particle';
-                        particle.innerText = '🥕';
-                        
-                        particle.style.left = (Math.random() * 100) + 'vw';
-                        particle.style.top = '100vh';
-                        
-                        const drift = (Math.random() - 0.5) * 400; 
-                        particle.style.setProperty('--drift', drift + 'px');
-                        
-                        const duration = 1.5 + Math.random() * 1.5;
-                        particle.style.animation = `floatUp ${duration}s ease-out forwards`;
-                        
-                        document.body.appendChild(particle);
-                        setTimeout(() => particle.remove(), duration * 1000);
-                    }
-                    lastFrameTime = Date.now();
+
+            const timer = setInterval(() => {
+                if (Date.now() > end) {
+                    clearInterval(timer);
+                    return;
                 }
-                requestAnimationFrame(frame);
-            }());
+                if (document.hidden) return;
+
+                for (let i = 0; i < 2; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'magic-particle';
+                    particle.textContent = '🥕';
+                    particle.style.left = (Math.random() * 100) + 'vw';
+                    particle.style.setProperty('--drift', (Math.random() - 0.5) * 400 + 'px');
+                    particle.style.setProperty('--spin', (Math.random() < 0.5 ? -360 : 360) + 'deg');
+                    particle.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+                    particle.addEventListener('animationend', () => particle.remove());
+                    document.body.appendChild(particle);
+                }
+            }, 250);
         }
 
         function updateScore() {
@@ -318,14 +366,11 @@
         function spawnObject() {
             currentObj = document.createElement('div');
             currentObj.className = 'game-object pointer-events-auto';
-            
+
             // Выбираем картинку овоща по кругу
             const imgUrl = CONFIG.objectImages[currentRound % CONFIG.objectImages.length];
-            currentObj.innerHTML = `<img src="${imgUrl}" alt="vegetable">`;
-            
+            currentObj.innerHTML = `<div class="veg-y"><div class="veg-glow"></div><div class="veg-body"><img src="${imgUrl}" alt="vegetable"></div></div>`;
             objectsLayer.appendChild(currentObj);
-            currentObj.style.left = '-300px';
-            currentObj.style.cursor = 'pointer';
 
             // Привязываем клик СРАЗУ (без ожидания конца анимации)
             const triggerOpen = (e) => {
@@ -338,15 +383,23 @@
 
             currentObj.onclick = triggerOpen;
             currentObj.addEventListener('touchstart', triggerOpen, { passive: false });
-            
-            void currentObj.offsetWidth; // Reflow
-            
-            requestAnimationFrame(() => {
-                currentObj.style.transition = 'left 2s ease-in-out';
-                const targetLeft = window.innerWidth > 768 ? window.innerWidth - 250 : window.innerWidth - 180;
-                currentObj.style.left = `${targetLeft}px`;
-            });
-            
+
+            // Овощ въезжает слева 2 секунды, слегка подпрыгивая и покачиваясь
+            currentObj.animate(
+                [{ transform: 'translate3d(calc(-100vw - 50px), 0, 0)' }, { transform: 'translate3d(0, 0, 0)' }],
+                { duration: 2000, easing: 'ease-in-out', fill: 'backwards' }
+            );
+            currentObj.querySelector('.veg-body').animate(
+                [
+                    { transform: 'translateY(0) rotate(-8deg)' },
+                    { transform: 'translateY(-22px) rotate(6deg)' },
+                    { transform: 'translateY(0) rotate(-6deg)' },
+                    { transform: 'translateY(-16px) rotate(4deg)' },
+                    { transform: 'translateY(0) rotate(0deg)' }
+                ],
+                { duration: 2000, easing: 'ease-in-out' }
+            );
+
             // Добавляем свечение через 2 секунды (примерное время окончания пути)
             setTimeout(() => {
                 if (currentObj && !currentObj.dataset.clicked) {
@@ -360,42 +413,82 @@
             sentenceEl.classList.remove('text-green-600', 'text-pop');
             sentenceEl.classList.add('text-gray-800');
             sentenceEl.innerHTML = gameData[currentRound].q;
-            
+
             document.getElementById('buttons-container').style.display = 'flex';
             document.getElementById('timer-container').style.display = 'none';
-            
+
             overlay.style.display = 'flex';
+            quizModal.animate(
+                [{ transform: 'scale(0.9)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
+                { duration: 250, easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)' }
+            );
+        }
+
+        // Овощ летит по дуге ко рту кролика (1 секунда) и уменьшается
+        function flyToRabbit(obj) {
+            const from = obj.getBoundingClientRect();
+            const to = rabbitBody.getBoundingClientRect();
+            const shiftX = new DOMMatrix(getComputedStyle(obj).transform).m41;
+            const dx = to.left + to.width * 0.507 - (from.left + from.width / 2);
+            const dy = to.top + to.height * 0.48 - (from.top + from.height / 2);
+            const timing = { duration: 1000, fill: 'forwards' };
+
+            obj.getAnimations().forEach(a => a.cancel());
+            obj.animate(
+                [{ transform: `translate3d(${shiftX}px, 0, 0)` }, { transform: `translate3d(${shiftX + dx}px, 0, 0)` }],
+                { ...timing, easing: 'cubic-bezier(0.35, 0, 0.75, 0.8)' }
+            );
+            obj.querySelector('.veg-y').animate(
+                [
+                    { transform: 'translateY(0)', easing: 'ease-out' },
+                    { transform: 'translateY(-40px)', offset: 0.3, easing: 'ease-in' },
+                    { transform: `translateY(${dy}px)` }
+                ],
+                timing
+            );
+            obj.querySelector('.veg-body').animate(
+                [
+                    { transform: 'scale(1) rotate(0deg)', opacity: 1 },
+                    { transform: 'scale(0.35) rotate(-160deg)', opacity: 1, offset: 0.88 },
+                    { transform: 'scale(0.15) rotate(-180deg)', opacity: 0 }
+                ],
+                timing
+            );
+        }
+
+        // Кролик радостно подпрыгивает: присел, прыгнул, мягко приземлился
+        function hopRabbit() {
+            rabbitBody.animate(
+                [
+                    { transform: 'translateY(0) scale(1, 1)', easing: 'ease-out' },
+                    { transform: 'translateY(0) scale(1.05, 0.93)', offset: 0.18, easing: 'ease-out' },
+                    { transform: 'translateY(-26px) scale(0.98, 1.05)', offset: 0.48, easing: 'ease-in' },
+                    { transform: 'translateY(0) scale(1.04, 0.95)', offset: 0.76, easing: 'ease-out' },
+                    { transform: 'translateY(0) scale(1, 1)' }
+                ],
+                { duration: 650 }
+            );
         }
 
         function checkAnswer(ans) {
             const isCorrect = ans === gameData[currentRound].ans;
-            
+
             if (isCorrect) {
                 playSound('correct');
                 // Этап 1: Прячем табло, овощ летит к кролику
                 overlay.style.display = 'none';
                 currentObj.classList.remove('glow-pulse');
-                
-                const rRect = rabbitContainer.getBoundingClientRect();
-                const containerRect = document.querySelector('.game-container').getBoundingClientRect();
-                const targetLeft = rRect.left - containerRect.left + (rRect.width / 2) - 75;
-                const targetTop = rRect.top - containerRect.top + (rRect.height / 2) - 75;
 
-                currentObj.style.transition = 'left 1s cubic-bezier(0.5, 0, 1, 0.5), top 1s cubic-bezier(0.5, 0, 1, 0.5), transform 1s, opacity 1.2s';
-                currentObj.style.left = `${targetLeft}px`;
-                currentObj.style.top = `${targetTop}px`;
-                currentObj.style.transform = 'scale(0.2)';
-                currentObj.style.opacity = '0';
+                flyToRabbit(currentObj);
 
                 setTimeout(() => {
                     currentObj.remove();
-                    
+
                     // Выбор кролика: меняем Кролика 2 и Кролика 3 каждые 2 предложения
                     const useRabbit3 = Math.floor(currentRound / 2) % 2 === 1;
-                    rabbitImg.src = useRabbit3 ? CONFIG.rabbitImages.victory : CONFIG.rabbitImages.happy;
-                    
-                    rabbitContainer.classList.add('bounce');
-                    setTimeout(() => rabbitContainer.classList.remove('bounce'), 500);
+                    setRabbit(useRabbit3 ? 'victory' : 'happy');
+
+                    hopRabbit();
 
                     // Смотрим на кролика 2 секунды, затем показываем ответ
                     setTimeout(showCorrectSentence, 2000);
@@ -404,9 +497,10 @@
 
             } else {
                 playSound('wrong');
-                const modal = document.getElementById('quiz-modal');
-                modal.classList.add('shake');
-                setTimeout(() => modal.classList.remove('shake'), 400);
+                quizModal.animate(
+                    [0, -15, 15, -15, 0].map(x => ({ transform: `translateX(${x}px)` })),
+                    { duration: 400, easing: 'ease-in-out' }
+                );
             }
         }
 
@@ -417,29 +511,27 @@
             sentenceEl.innerHTML = gameData[currentRound].full;
 
             document.getElementById('buttons-container').style.display = 'none';
-            
+
             const timerContainer = document.getElementById('timer-container');
             timerContainer.style.display = 'block';
-            
+
             overlay.style.display = 'flex';
             triggerCarrotsEffect(); // Запускаем морковки на заднем фоне
-            
+
             const timerBar = document.getElementById('timer-bar');
-            timerBar.style.transition = 'none';
-            timerBar.style.width = '100%';
-            void timerBar.offsetWidth; // Reflow
-            
             // Таймер ровно на 7 секунд
-            timerBar.style.transition = 'width 7s linear';
-            timerBar.style.width = '0%';
-            
+            timerBar.animate(
+                [{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }],
+                { duration: 7000, easing: 'linear', fill: 'forwards' }
+            );
+
             setTimeout(() => {
                 overlay.style.display = 'none';
-                rabbitImg.src = CONFIG.rabbitImages.start; // Возвращаем Кролика 1
-                
+                setRabbit('start'); // Возвращаем Кролика 1
+
                 currentRound++;
                 updateScore();
-                
+
                 if (currentRound < CONFIG.targetScore) {
                     spawnObject();
                 } else {
@@ -451,39 +543,40 @@
         function showVictory() {
             // Этап Финал 1: Показываем затемненный фон и текст
             document.getElementById('victory-bg').style.display = 'block';
-            
+
             const vText = document.getElementById('victory-text');
             vText.style.display = 'flex';
             vText.style.opacity = '1';
-            
+
             triggerCarrotsEffect();
-            
+
             // Ждем 5 секунд, затем прячем текст и показываем Кролика 3 с кнопкой
             setTimeout(() => {
                 vText.style.opacity = '0'; // Плавное исчезновение текста
-                
+
                 setTimeout(() => {
                     vText.style.display = 'none';
-                    
+
                     // Показываем Кролика 3
-                    rabbitImg.src = CONFIG.rabbitImages.victory;
+                    setRabbit('victory');
+                    hopRabbit();
                     rabbitContainer.classList.remove('z-10');
                     rabbitContainer.classList.add('z-[60]'); // Выносим кролика над фоном (z-50)
-                    
+
                     // Показываем кнопку
                     const playBtn = document.getElementById('play-again-btn');
                     playBtn.style.display = 'block';
-                    
+
                     // Небольшая задержка для плавного появления кнопки
                     setTimeout(() => {
                         playBtn.style.opacity = '1';
                         playBtn.style.pointerEvents = 'auto';
                     }, 50);
-                    
+
                     triggerCarrotsEffect(); // Еще морковки для счастливого кролика
-                    
+
                 }, 1000); // Ждем пока исчезнет текст
-                
+
             }, 5000); // Читаем текст 5 секунд
         }
 
@@ -495,8 +588,6 @@
             }
 
             updateScore();
-            // Начальная картинка кролика
-            rabbitImg.src = CONFIG.rabbitImages.start;
             setTimeout(spawnObject, 500);
         };
     </script>
